@@ -1,5 +1,6 @@
 # -- coding: utf-8 --
 
+import sys
 from Mv3dLpImport.Mv3dLpApi import *
 from Mv3dLpImport.Mv3dLpDefine import *
 import os

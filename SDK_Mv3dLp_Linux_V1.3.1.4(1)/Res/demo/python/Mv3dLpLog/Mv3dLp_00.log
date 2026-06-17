@@ -1,0 +1,39 @@
+[2026-06-12 15:44:37] |             | Info    -L1451: ---------------------Start call Mv3dLp.dll start--------------------
+[2026-06-12 15:44:37] |             | Info    -L1455: Build Time[241203_13:33:04], SDK version[1.3.1].
+[2026-06-12 15:44:37] |             | Info    -L1463: Config (/opt/Mv3dLpSDK/cfg/Mv3dLpCfg.ini) exist.
+[2026-06-12 15:44:37] |             | Info    -L1470: DebugMode[0], nLogSize[100].
+[2026-06-12 15:44:37] |             | Info    -L1015: [Init] Begin.
+[2026-06-12 15:44:37] |             | Info    -L1053: [Init] end success.
+[2026-06-12 15:44:37] |             | Info    -L0963: [CreateHandle] begin.
+[2026-06-12 15:44:37] |             | Info    -L0432: [CreateHandle] Get Gige Sdk version:(0x4040103).
+[2026-06-12 15:44:37] |             | Info    -L0313: [Enum] enum by gige sdk, get camera num:[0].
+[2026-06-12 15:44:37] |             | Error   -L0538: [CreateHandleBySomeWay] camera module Find Dev is fail.
+[2026-06-12 15:44:37] |             | Error   -L0442: [CreateHandle] catch a error, nRet:[0x80060004].
+[2026-06-12 15:44:37] |             | Error   -L0990: [CreateHandle] create handle fail, nRet:[0x80060004].
+[2026-06-12 15:44:37] |             | Error   -L0470: [BindDeviceBySerialNumber] CreateHandle  fail [0x80060004]
+[2026-06-12 15:45:00] |             | Info    -L1451: ---------------------Start call Mv3dLp.dll start--------------------
+[2026-06-12 15:45:00] |             | Info    -L1455: Build Time[241203_13:33:04], SDK version[1.3.1].
+[2026-06-12 15:45:00] |             | Info    -L1463: Config (/opt/Mv3dLpSDK/cfg/Mv3dLpCfg.ini) exist.
+[2026-06-12 15:45:00] |             | Info    -L1470: DebugMode[0], nLogSize[100].
+[2026-06-12 15:45:00] |             | Info    -L1015: [Init] Begin.
+[2026-06-12 15:45:00] |             | Info    -L1053: [Init] end success.
+[2026-06-12 15:45:00] |             | Info    -L0963: [CreateHandle] begin.
+[2026-06-12 15:45:00] |             | Info    -L0432: [CreateHandle] Get Gige Sdk version:(0x4040103).
+[2026-06-12 15:45:00] |             | Info    -L0313: [Enum] enum by gige sdk, get camera num:[0].
+[2026-06-12 15:45:00] |             | Error   -L0538: [CreateHandleBySomeWay] camera module Find Dev is fail.
+[2026-06-12 15:45:00] |             | Error   -L0442: [CreateHandle] catch a error, nRet:[0x80060004].
+[2026-06-12 15:45:00] |             | Error   -L0990: [CreateHandle] create handle fail, nRet:[0x80060004].
+[2026-06-12 15:45:00] |             | Error   -L0470: [BindDeviceBySerialNumber] CreateHandle  fail [0x80060004]
+[2026-06-12 15:46:16] |             | Info    -L1451: ---------------------Start call Mv3dLp.dll start--------------------
+[2026-06-12 15:46:16] |             | Info    -L1455: Build Time[241203_13:33:04], SDK version[1.3.1].
+[2026-06-12 15:46:16] |             | Info    -L1463: Config (/opt/Mv3dLpSDK/cfg/Mv3dLpCfg.ini) exist.
+[2026-06-12 15:46:16] |             | Info    -L1470: DebugMode[0], nLogSize[100].
+[2026-06-12 15:46:16] |             | Info    -L1015: [Init] Begin.
+[2026-06-12 15:46:16] |             | Info    -L1053: [Init] end success.
+[2026-06-12 15:46:16] |             | Info    -L0963: [CreateHandle] begin.
+[2026-06-12 15:46:16] |             | Info    -L0432: [CreateHandle] Get Gige Sdk version:(0x4040103).
+[2026-06-12 15:46:16] |             | Info    -L0313: [Enum] enum by gige sdk, get camera num:[0].
+[2026-06-12 15:46:16] |             | Error   -L0538: [CreateHandleBySomeWay] camera module Find Dev is fail.
+[2026-06-12 15:46:16] |             | Error   -L0442: [CreateHandle] catch a error, nRet:[0x80060004].
+[2026-06-12 15:46:16] |             | Error   -L0990: [CreateHandle] create handle fail, nRet:[0x80060004].
+[2026-06-12 15:46:16] |             | Error   -L0470: [BindDeviceBySerialNumber] CreateHandle  fail [0x80060004]

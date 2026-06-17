@@ -1,5 +1,6 @@
 # -- coding: utf-8 --
 import threading
+import sys
 from Mv3dLpImport.Mv3dLpApi import *
 from Mv3dLpImport.Mv3dLpDefine import *
 import ctypes
@@ -81,6 +82,7 @@ if __name__ == "__main__":
                         print("save pointcloud image success!")
                     else:
                         print("save pointcloud image failed...")
+        
         if g_bExit == True:
             break
 

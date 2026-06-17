@@ -1,4 +1,5 @@
 # -- coding: utf-8 --
+import sys
 import threading
 from Mv3dLpImport.Mv3dLpApi import *
 from Mv3dLpImport.Mv3dLpDefine import *
