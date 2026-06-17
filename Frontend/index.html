@@ -433,9 +433,23 @@
         <div id="statusContainer"></div>
 
         <!-- Action Bar -->
-        <div class="controls-card">
+        <div class="controls-card" style="flex-wrap: wrap;">
+            <!-- Camera Controls -->
+            <button class="btn btn-primary" id="initCameraBtn" onclick="initCamera()" style="white-space:nowrap; background:#7c3aed;">
+                🔌 Init Camera
+            </button>
+            <button class="btn btn-primary" id="captureScanBtn" onclick="captureScan()" style="white-space:nowrap; background:#0891b2;" disabled>
+                📷 Capture & Process
+            </button>
+            <button class="btn btn-primary" id="captureOnlyBtn" onclick="captureOnly()" style="white-space:nowrap; background:#ea580c;" disabled>
+                💾 Capture Only
+            </button>
+
+            <div style="width:1px; height:32px; background:var(--border);"></div>
+
+            <!-- File Selection -->
             <div style="display:flex; align-items:center; gap:0.75rem; flex:1; min-width:0;">
-                <input id="plyPathInput" type="text" placeholder="No file selected — click Browse to pick a .ply file"
+                <input id="plyPathInput" type="text" placeholder="No file selected — capture or browse a .ply file"
                     style="flex:1; padding:0.75rem 1rem; border:1px solid var(--border); border-radius:8px;
                            font-size:0.9rem; background:#f8fafc; color:var(--text-main); outline:none;
                            min-width:0; font-family:monospace;" readonly />
@@ -447,6 +461,10 @@
                 ▶ Process
             </button>
             <div style="flex-grow: 1;"></div>
+            <div id="cameraStatusIndicator" class="badge badge-gray" style="padding: 0.75rem 1.25rem;">
+                <span class="status-dot bg-gray"></span>
+                <span id="cameraStatusText">Camera Offline</span>
+            </div>
             <div id="processingStatusIndicator" class="badge badge-gray" style="padding: 0.75rem 1.25rem;">
                 <span class="status-dot bg-gray"></span>
                 <span id="processingStatusText">Ready</span>
@@ -542,6 +560,11 @@
         const browserEntries = document.getElementById('browserEntries');
         const browserCurrentPath = document.getElementById('browserCurrentPath');
         const browserPathInput = document.getElementById('browserPathInput');
+        const initCameraBtn = document.getElementById('initCameraBtn');
+        const captureScanBtn = document.getElementById('captureScanBtn');
+        const captureOnlyBtn = document.getElementById('captureOnlyBtn');
+        const cameraStatusIndicator = document.getElementById('cameraStatusIndicator');
+        const cameraStatusText = document.getElementById('cameraStatusText');
 
         // ── File Browser ──────────────────────────────────────────────
         function openBrowser() {
@@ -683,8 +706,154 @@
             }
         }
 
+        // ── Camera Controls ──────────────────────────────────────────────
+        function setCameraStatus(isOnline) {
+            if (isOnline) {
+                cameraStatusIndicator.className = 'badge badge-success';
+                cameraStatusIndicator.querySelector('.status-dot').className = 'status-dot bg-success';
+                cameraStatusIndicator.querySelector('.status-dot').style.backgroundColor = '#22c55e';
+                cameraStatusText.textContent = 'Camera Online';
+                captureScanBtn.disabled = false;
+                captureOnlyBtn.disabled = false;
+                initCameraBtn.style.background = '#22c55e';
+                initCameraBtn.textContent = '✅ Camera Ready';
+            } else {
+                cameraStatusIndicator.className = 'badge badge-gray';
+                cameraStatusIndicator.querySelector('.status-dot').className = 'status-dot bg-gray';
+                cameraStatusIndicator.querySelector('.status-dot').style.backgroundColor = '#94a3b8';
+                cameraStatusText.textContent = 'Camera Offline';
+                captureScanBtn.disabled = true;
+                captureOnlyBtn.disabled = true;
+                initCameraBtn.style.background = '#7c3aed';
+                initCameraBtn.textContent = '🔌 Init Camera';
+            }
+        }
+
+        async function initCamera() {
+            initCameraBtn.disabled = true;
+            initCameraBtn.textContent = '⏳ Connecting...';
+            updateStatus('Initialising 3D camera — please wait...', 'info');
+
+            try {
+                const response = await fetch('/api/camera/init', { method: 'POST' });
+                const data = await response.json();
+                if (data.success) {
+                    setCameraStatus(true);
+                    updateStatus('✅ Camera initialised and ready to capture!', 'success');
+                } else {
+                    setCameraStatus(false);
+                    initCameraBtn.disabled = false;
+                    updateStatus('❌ Camera init failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            } catch (err) {
+                setCameraStatus(false);
+                initCameraBtn.disabled = false;
+                updateStatus('❌ Network error during camera init', 'error');
+            }
+        }
+
+        async function captureScan() {
+            captureScanBtn.disabled = true;
+            captureScanBtn.textContent = '⏳ Capturing...';
+            processPlyBtn.disabled = true;
+            document.getElementById('browsePlyBtn').disabled = true;
+            updateStatus('Capturing & processing depth scan — please wait...', 'info');
+
+            // Update processing indicator
+            processingStatusIndicator.className = 'badge badge-warning';
+            processingStatusIndicator.querySelector('.status-dot').style.backgroundColor = '#f59e0b';
+            processingStatusText.textContent = 'Capturing & Processing...';
+
+            try {
+                const response = await fetch('/api/camera/capture', { method: 'POST' });
+                const data = await response.json();
+                if (data.success) {
+                    // Auto-fill the captured .ply path
+                    plyPathInput.value = data.ply_path;
+                    updateStatus(`✅ Scan #${data.scan_count} captured & processed: ${data.ply_path.split('/').pop()}`, 'success');
+
+                    // Display the annotated image
+                    if (data.image_base64) {
+                        overlayImage.src = 'data:image/png;base64,' + data.image_base64;
+                    }
+
+                    // Display the character depths table
+                    if (data.characters && Array.isArray(data.characters)) {
+                        if (data.characters.length === 0) {
+                            charsTableBody.innerHTML = `
+                                <tr>
+                                    <td colspan="2" style="padding: 2rem; text-align: center; color: #94a3b8; font-style: italic;">
+                                        No characters detected.
+                                    </td>
+                                </tr>`;
+                        } else {
+                            let html = '';
+                            data.characters.forEach(item => {
+                                html += `
+                                    <tr>
+                                        <td class="char-cell">${item.char}</td>
+                                        <td class="depth-cell">${item.depth.toFixed(3)} mm</td>
+                                    </tr>`;
+                            });
+                            charsTableBody.innerHTML = html;
+                        }
+                    }
+                } else {
+                    updateStatus('❌ Capture failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            } catch (err) {
+                updateStatus('❌ Network error during capture', 'error');
+            } finally {
+                captureScanBtn.disabled = false;
+                captureScanBtn.textContent = '📷 Capture Scan';
+                processPlyBtn.disabled = false;
+                document.getElementById('browsePlyBtn').disabled = false;
+                processingStatusIndicator.className = 'badge badge-success';
+                processingStatusIndicator.querySelector('.status-dot').style.backgroundColor = '#22c55e';
+                processingStatusText.textContent = 'Ready';
+            }
+        }
+
+        async function captureOnly() {
+            captureOnlyBtn.disabled = true;
+            captureOnlyBtn.textContent = '⏳ Capturing...';
+            updateStatus('Capturing raw scan (no processing) — please wait...', 'info');
+
+            try {
+                const response = await fetch('/api/camera/capture_only', { method: 'POST' });
+                const data = await response.json();
+                if (data.success) {
+                    plyPathInput.value = data.ply_path;
+                    updateStatus(`✅ Raw scan #${data.scan_count} saved: ${data.ply_path}`, 'success');
+                } else {
+                    updateStatus('❌ Capture failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+            } catch (err) {
+                updateStatus('❌ Network error during capture', 'error');
+            } finally {
+                captureOnlyBtn.disabled = false;
+                captureOnlyBtn.textContent = '💾 Capture Only';
+            }
+        }
+
+        // Check camera status on page load
+        async function checkCameraStatus() {
+            try {
+                const response = await fetch('/api/camera/status');
+                const data = await response.json();
+                if (data.success && data.initialized) {
+                    setCameraStatus(true);
+                }
+            } catch (err) {
+                // Camera offline — keep default state
+            }
+        }
+
         // Fetch files on load
-        window.addEventListener('DOMContentLoaded', fetchPlyFiles);
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchPlyFiles();
+            checkCameraStatus();
+        });
     </script>
 </body>
 

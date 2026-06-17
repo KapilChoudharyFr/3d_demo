@@ -1,14 +1,31 @@
 import os
+import sys
 import time
 import json
 import base64
 import glob
+import atexit
 from flask import Flask, Response, jsonify, send_from_directory, request
 
 # Import the pipeline from final_/pipeline.py
 from final_.pipeline import process_and_infer
 
+# Import the camera capture module
+from camera_capture import CameraCapture
+
 app = Flask(__name__)
+
+# ── Camera singleton ─────────────────────────────────────────────────
+camera_instance = CameraCapture()
+
+def _shutdown_camera():
+    """Gracefully shut down the camera when the app exits."""
+    try:
+        camera_instance.shutdown()
+    except Exception:
+        pass
+
+atexit.register(_shutdown_camera)
 
 @app.route('/')
 def index():
@@ -87,7 +104,7 @@ def process_ply():
     if not os.path.exists(abs_ply_path):
         return jsonify({"success": False, "error": "File not found"}), 404
         
-    model_path = "/home/frinks123/Maneesh/DEMOs/3Dk/final_/best.pt"
+    model_path = "/home/frinks/ALL_DEMO/3d_demo/3d_demo/final_/best.pt"
     
     try:
         print(f"Processing PLY: {abs_ply_path}")
@@ -124,6 +141,114 @@ def process_ply():
             "predicted_text": predicted_text
         })
         
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+# ── Camera API Endpoints ─────────────────────────────────────────────
+
+@app.route('/api/camera/status', methods=['GET'])
+def camera_status():
+    """Check whether the camera is initialised and ready."""
+    return jsonify({
+        "success": True,
+        "initialized": camera_instance.is_ready,
+        "scan_count": camera_instance.scan_count,
+    })
+
+
+@app.route('/api/camera/init', methods=['POST'])
+def camera_init():
+    """Initialise the 3D camera (discover → open → start measuring)."""
+    try:
+        camera_instance.initialize()
+        return jsonify({"success": True, "message": "Camera initialised successfully."})
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route('/api/camera/capture', methods=['POST'])
+def camera_capture():
+    """Capture a single depth frame, convert to point cloud, save as .ply.
+    Returns the path to the saved file so the frontend can auto-select it.
+    """
+    if not camera_instance.is_ready:
+        return jsonify({
+            "success": False,
+            "error": "Camera not initialised. Click 'Init Camera' first."
+        }), 400
+
+    try:
+        filepath = camera_instance.capture()
+
+        # ── Auto-process the captured PLY through the pipeline ──
+        model_path = "/home/frinks/ALL_DEMO/3d_demo/3d_demo/final_/best.pt"
+        print(f"[CameraCapture] Auto-processing: {filepath}")
+
+        annotated_path, predicted_text, character_heights = process_and_infer(
+            img_path=filepath,
+            model_path=model_path,
+            pad=20,
+            conf=0.7,
+            csv_path="character_depths.csv"
+        )
+
+        # Read the annotated image and encode to base64
+        with open(annotated_path, "rb") as img_file:
+            img_b64 = base64.b64encode(img_file.read()).decode('utf-8')
+
+        # If depth count doesn't match character count, remove the first depth
+        if len(character_heights) != len(predicted_text):
+            print(f"[INFO] Depth count ({len(character_heights)}) != char count ({len(predicted_text)}), removing first depth entry.")
+            if len(character_heights) > 0:
+                character_heights = character_heights[1:]
+
+        characters = []
+        max_len = max(len(predicted_text), len(character_heights))
+        for i in range(max_len):
+            char = predicted_text[i] if i < len(predicted_text) else "-"
+            depth = float(character_heights[i]) if i < len(character_heights) else 10.0
+            characters.append({"char": char, "depth": depth})
+
+        return jsonify({
+            "success": True,
+            "ply_path": filepath,
+            "scan_count": camera_instance.scan_count,
+            "message": f"Captured & processed scan #{camera_instance.scan_count}",
+            "image_base64": img_b64,
+            "characters": characters,
+            "predicted_text": predicted_text
+        })
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route('/api/camera/capture_only', methods=['POST'])
+def camera_capture_only():
+    """Capture a single depth frame and save as .ply WITHOUT processing.
+    Use this to inspect the raw captured PLY file.
+    """
+    if not camera_instance.is_ready:
+        return jsonify({
+            "success": False,
+            "error": "Camera not initialised. Click 'Init Camera' first."
+        }), 400
+
+    try:
+        filepath = camera_instance.capture()
+        print(f"[CameraCapture] Raw capture saved (no processing): {filepath}")
+        return jsonify({
+            "success": True,
+            "ply_path": filepath,
+            "scan_count": camera_instance.scan_count,
+            "message": f"Raw scan #{camera_instance.scan_count} saved to: {filepath}"
+        })
     except Exception as e:
         import traceback
         traceback.print_exc()
